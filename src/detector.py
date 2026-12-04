@@ -4,6 +4,10 @@ Object Detection Module
 Responsible for detecting objects in video frames.
 """
 
+from ultralytics import YOLO
+from config.settings import CONFIDENCE_THRESHOLD, TARGET_CLASSES
+
+
 class ObjectDetector:
     """Manages object detection operations."""
 
@@ -14,9 +18,8 @@ class ObjectDetector:
 
     def load_model(self, model_path):
         """Load the object detection model."""
-        try:
-            from ultralytics import YOLO
 
+        try:
             self.model = YOLO(model_path)
             self.is_loaded = True
 
@@ -25,7 +28,7 @@ class ObjectDetector:
         except Exception as error:
             raise RuntimeError(
                 f"Unable to load YOLO model: {error}"
-            )
+            ) from error
 
     def detect_objects(self, frame):
         """Detect objects in a video frame."""
@@ -33,25 +36,31 @@ class ObjectDetector:
         if not self.is_loaded:
             raise RuntimeError("Detection model is not loaded.")
 
-        results = self.model(frame)
+        results = self.model(
+            frame,
+            conf=CONFIDENCE_THRESHOLD
+        )
 
         return results
 
     def get_person_detections(self, results):
-        """Extract person detections from model results."""
+        """Extract target-class detections from model results."""
 
-        person_detections = []
+        detections = []
 
         for result in results:
             for box in result.boxes:
 
                 class_id = int(box.cls[0])
+                class_name = result.names[class_id]
 
-                if class_id == 0:
-                    person_detections.append({
-                        "class": "person",
-                        "confidence": float(box.conf[0]),
-                        "coordinates": box.xyxy[0].tolist()
-                    })
+                if class_name not in TARGET_CLASSES:
+                    continue
 
-        return person_detections
+                detections.append({
+                    "class": class_name,
+                    "confidence": float(box.conf[0]),
+                    "coordinates": box.xyxy[0].tolist()
+                })
+
+        return detections
