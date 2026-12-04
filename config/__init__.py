@@ -1,0 +1,3 @@
+"""
+EdgeVision AI configuration package.
+"""
