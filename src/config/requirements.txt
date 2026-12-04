@@ -1,9 +1,0 @@
-
-opencv-python
-numpy
-ultralytics
-torch
-torchvision
-matplotlib
-psutil
-pytest
