@@ -1,73 +1,49 @@
 
 """
-Unit tests for the Restricted-Zone Monitoring Module.
+Restricted-Zone Monitoring Module
+Checks whether a detected person enters a restricted area.
 """
 
-import unittest
 
-from src.zone_monitor import ZoneMonitor
+class ZoneMonitor:
+    """Monitors a defined restricted zone."""
 
+    def __init__(self, zone):
+        self.zone = zone
 
-class TestZoneMonitor(unittest.TestCase):
+    def is_inside_zone(self, coordinates):
+        """Check whether an object's center is inside the zone."""
 
-    def setUp(self):
-        """Create a sample restricted area."""
+        x1, y1, x2, y2 = coordinates
 
-        self.zone = ZoneMonitor((100, 100, 500, 400))
+        center_x = (x1 + x2) / 2
+        center_y = (y1 + y2) / 2
 
-    def test_person_inside_zone(self):
-        """Check whether a person inside the zone is detected."""
+        zone_x1, zone_y1, zone_x2, zone_y2 = self.zone
 
-        coordinates = [200, 150, 300, 350]
-
-        result = self.zone.is_inside_zone(coordinates)
-
-        self.assertTrue(result)
-
-    def test_person_outside_zone(self):
-        """Check whether a person outside the zone is ignored."""
-
-        coordinates = [600, 500, 700, 650]
-
-        result = self.zone.is_inside_zone(coordinates)
-
-        self.assertFalse(result)
-
-    def test_person_inside_zone_generates_alert(self):
-        """Check whether entering the zone generates an alert."""
-
-        detections = [
-            {
-                "class": "person",
-                "confidence": 0.95,
-                "coordinates": [200, 150, 300, 350]
-            }
-        ]
-
-        alerts = self.zone.check_person(detections)
-
-        self.assertEqual(len(alerts), 1)
-        self.assertEqual(
-            alerts[0]["event"],
-            "Restricted Zone Entry"
+        return (
+            zone_x1 <= center_x <= zone_x2
+            and zone_y1 <= center_y <= zone_y2
         )
-        self.assertEqual(alerts[0]["object"], "person")
 
-    def test_non_person_is_ignored(self):
-        """Check whether vehicles are ignored."""
+    def check_person(self, detections):
+        """Find people inside the restricted zone."""
 
-        detections = [
-            {
-                "class": "car",
-                "confidence": 0.90,
-                "coordinates": [200, 150, 300, 350]
-            }
-        ]
+        alerts = []
 
-        alerts = self.zone.check_person(detections)
+        for detection in detections:
 
-        self.assertEqual(len(alerts), 0)
+            if detection["class"] != "person":
+                continue
 
+            coordinates = detection["coordinates"]
 
-if __name__ == "__main__":
-    unittest.main()
+            if self.is_inside_zone(coordinates):
+                alerts.append({
+                    "event": "Restricted Zone Entry",
+                    "object": "person",
+                    "confidence": detection["confidence"],
+                    "coordinates": coordinates
+                })
+
+        return alerts
