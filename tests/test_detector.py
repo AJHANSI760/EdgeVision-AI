@@ -1,8 +1,7 @@
-
 """
 Unit tests for the object detection module.
 
-These tests check the detector structure
+These tests check the detector module
 without requiring a real camera.
 """
 
@@ -15,7 +14,7 @@ class TestObjectDetector(unittest.TestCase):
         """Check that the detector module can be imported."""
 
         try:
-            import detector
+            from src import detector
             self.assertIsNotNone(detector)
 
         except ImportError:
