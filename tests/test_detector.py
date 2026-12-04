@@ -6,8 +6,6 @@ These tests use mock objects and do not require
 a real camera or downloaded YOLO model.
 """
 
-import sys
-import types
 import unittest
 from unittest.mock import patch
 
@@ -30,28 +28,23 @@ class TestObjectDetector(unittest.TestCase):
     def test_model_loading(self):
         """Check model loading without downloading YOLO."""
 
-        fake_module = types.ModuleType("ultralytics")
+        fake_model = object()
 
-        class FakeYOLO:
-            def __init__(self, model_path):
-                self.model_path = model_path
-
-        fake_module.YOLO = FakeYOLO
-
-        with patch.dict(sys.modules, {"ultralytics": fake_module}):
+        with patch("src.detector.YOLO", return_value=fake_model) as mock_yolo:
             self.detector.load_model("test-model.pt")
 
+            mock_yolo.assert_called_once_with("test-model.pt")
+
         self.assertTrue(self.detector.is_loaded)
-        self.assertEqual(
-            self.detector.model.model_path,
-            "test-model.pt"
-        )
+        self.assertIs(self.detector.model, fake_model)
 
     def test_detection_before_model_loading(self):
         """Detection should fail if the model is not loaded."""
 
+        frame = np.zeros((100, 100, 3))
+
         with self.assertRaises(RuntimeError):
-            self.detector.detect_objects(np.zeros((100, 100, 3)))
+            self.detector.detect_objects(frame)
 
     def test_person_detection_extraction(self):
         """Check that person detections are extracted correctly."""
@@ -59,12 +52,7 @@ class TestObjectDetector(unittest.TestCase):
         class FakeBox:
             cls = [0]
             conf = [0.95]
-
-            class Coordinates:
-                def __getitem__(self, index):
-                    return np.array([100, 120, 300, 400])
-
-            xyxy = Coordinates()
+            xyxy = [np.array([100, 120, 300, 400])]
 
         class FakeResult:
             names = {0: "person"}
@@ -83,17 +71,12 @@ class TestObjectDetector(unittest.TestCase):
         )
 
     def test_non_person_objects_are_ignored(self):
-        """Check that non-target objects are ignored."""
+        """Check that non-person objects are ignored."""
 
         class FakeBox:
             cls = [2]
             conf = [0.90]
-
-            class Coordinates:
-                def __getitem__(self, index):
-                    return np.array([50, 60, 200, 250])
-
-            xyxy = Coordinates()
+            xyxy = [np.array([50, 60, 200, 250])]
 
         class FakeResult:
             names = {2: "car"}
