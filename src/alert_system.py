@@ -34,15 +34,7 @@ class AlertSystem:
     def save_alert(self, alert):
         """Save an alert in a JSON file."""
 
-        alerts = []
-
-        if self.log_file.exists():
-            with open(self.log_file, "r", encoding="utf-8") as file:
-                try:
-                    alerts = json.load(file)
-                except json.JSONDecodeError:
-                    alerts = []
-
+        alerts = self.get_alerts()
         alerts.append(alert)
 
         with open(self.log_file, "w", encoding="utf-8") as file:
@@ -56,5 +48,9 @@ class AlertSystem:
         if not self.log_file.exists():
             return []
 
-        with open(self.log_file, "r", encoding="utf-8") as file:
-            return json.load(file)
+        try:
+            with open(self.log_file, "r", encoding="utf-8") as file:
+                return json.load(file)
+
+        except (json.JSONDecodeError, OSError):
+            return []
